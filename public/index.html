@@ -26,10 +26,23 @@
     <script>(function(){var s=document.createElement("script");s.src="/_space/feedback.js";s.defer=true;document.head.appendChild(s)})()</script>
   </head>
   <body>
-    <!-- Full-bleed: the bar and main fill the window; nothing frames the app. -->
-    <header class="bar">
-      <img class="logo" src="../icon.svg" alt="" />
-      <h1 data-i18n="title"></h1>
+    <!-- Full-bleed: top bar and workspace fill the viewport edge to edge, divided by 1px rules. -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="icon-btn mobile-only" id="menuBtn" aria-controls="sidebar" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <img class="logo" src="../icon.svg" alt="" />
+        <h1 class="brand-title" data-i18n="title">Flashcard Coach</h1>
+      </div>
+
+      <nav class="mode-tabs" id="modeTabs" role="tablist">
+        <button type="button" role="tab" data-tab="study" aria-selected="true" data-i18n="tab_study">Study</button>
+        <button type="button" role="tab" data-tab="cards" aria-selected="false" data-i18n="tab_cards">Cards</button>
+        <button type="button" role="tab" data-tab="generate" aria-selected="false" data-i18n="tab_generate">AI Generate</button>
+        <button type="button" role="tab" data-tab="coach" aria-selected="false" data-i18n="tab_coach">AI Coach</button>
+      </nav>
+
       <div class="prefs">
         <div class="seg" role="group" id="langs">
           <button type="button" data-lang="zh" lang="zh-CN">中</button>
@@ -38,9 +51,32 @@
         <button type="button" class="theme" id="theme"></button>
       </div>
     </header>
-    <main>
-      <p id="message" data-i18n="loading"></p>
-    </main>
+
+    <div class="workspace">
+      <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-head">
+          <span class="sidebar-heading" data-i18n="decks">Decks</span>
+          <button type="button" class="btn btn-sm btn-primary" id="newDeckBtn" data-i18n="new_deck">+ New Deck</button>
+        </div>
+        <div class="deck-list" id="deckList"></div>
+        <div class="sidebar-foot">
+          <button type="button" class="btn btn-ghost btn-sm full-w" id="openImportBtn" data-i18n="import_deck">Import JSON / TSV</button>
+        </div>
+      </aside>
+
+      <main class="main-area" id="mainArea">
+        <section class="stats-strip" id="statsStrip"></section>
+        <div class="toast-host" id="toastHost" aria-live="polite"></div>
+        <section class="stage-scroll" id="stageContent"></section>
+      </main>
+    </div>
+
+    <div class="modal-backdrop" id="modalBackdrop" hidden>
+      <div class="modal-dialog" id="modalDialog" role="dialog" aria-modal="true"></div>
+    </div>
+
     <script type="module" src="./app.ts"></script>
   </body>
 </html>

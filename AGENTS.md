@@ -1,44 +1,38 @@
 # Flashcard Coach
 
-An ai-space app made inside ai-space. This directory is its source; what runs is the installed
+An ai-space spec-2 app made inside ai-space. This directory is its source; what runs is the installed
 package, made from it by `space app build flashcard-coach`.
 
-- `space.yaml` - the app's declaration (spec 2, docs/app-packages.md in ai-space). Raise nothing by
-  hand: `space app build` raises the patch version each time.
-- `server.ts` - the process ai-space starts on demand, with `PORT`. Loopback only. `/healthz` must
-  answer.
-- `public/` - the page, bundled by Bun's HTML import. Use relative URLs.
-- `model.ts` - `ask(prompt, { tag })` calls the Space's model service.
+## Architecture & Layout
 
-Rules: Bun and its built-in APIs only (`Bun.serve`, `bun:sqlite`, `fetch`), no `node_modules`; keep
-data under the directory in `SPACE_APP_DATA_DIR` when the app needs to keep any. After a change, run
-`space app build flashcard-coach` and open the app to check it.
+- `space.yaml` — spec-2 manifest (`version: 0.1.0`, `i18n.zh`, `widgets.recent` at `/api/widget`, `model` tags, `backup`, `offline`, `launch.idleTimeoutMs: 1800000`). Never bump `version` by hand: `space app build` raises the patch version.
+- `server.ts` — Bun loopback server (`127.0.0.1`, `PORT`, `idleTimeout: 255`, `development: false`), serves bundled `public/index.html`, `/healthz`, and the REST/AI APIs.
+- `model.ts` — `ask(prompt, { tag, system })` calls the Space's model service (`/api/model/run`) with fetch timeout disabled. Tags: `generate`, `quiz`, `grade`, `hint`.
+- `src/sm2.ts` — pure SM-2 spaced-repetition scheduler (ratings `1` Again / `2` Hard / `3` Good / `4` Easy), bilingual interval previews, mastery classification (`new`, `learning`, `mastered`).
+- `src/db.ts` — `bun:sqlite` persistence (`$SPACE_APP_DATA_DIR/flashcard-coach.db`, fallback `./.data/flashcard-coach.db`): decks, cards, SM-2 state, review logs, daily streak & goal analytics, one-time bilingual starter deck seed, and `/api/widget` payload builder.
+- `src/ai.ts` — prompts and resilient JSON extraction/fallbacks for flashcard generation (`generate`), situational quiz (`quiz`), answer grading (`grade`), and memorable mnemonics (`hint`), preserving source language.
+- `src/transfer.ts` — JSON (`flashcard-coach/v1`) and Anki-compatible TSV export/import utilities.
+- `src/api.ts` — framework-free HTTP router (`createApiHandler(store, askFn)`) used by `server.ts` and integration tests, returning graceful `503 AI_UNCONFIGURED` / `502 AI_ERROR` responses when AI is unavailable.
+- `public/index.html`, `public/style.css`, `public/app.ts` — full-bleed Warm Tactile Study Paper / Index-Card Atelier SPA bundled by Bun's HTML import.
+- `icon.svg` — 64×64 warm forest-teal & cream layered index-card icon with golden spark.
+- `test/` — `bun:test` suites (`sm2.test.ts`, `db.test.ts`, `ai.test.ts`, `transfer.test.ts`, `api.test.ts`).
 
-Keep what the template already does. Each of these was once fixed by hand in many apps:
+## Verification
 
-- **Usage.** `public/index.html` loads `/_space/usage.js`, so the panel shows the app's time in use.
-  Keep the line in every page.
-- **Fix this.** `public/index.html` also loads `/_space/feedback.js`, the space's Fix this (随手改) button.
-  Keep it in every page. What a person sends with it becomes an ai-todo task that the Fix Engineer fixes
-  by this file's rules, so keep the rules, the checks and the deploy channel here current.
-- **Models.** Call models through `model.ts` and give each call a `tag` (`translate`, `summary`).
-  Never name a model: the Space chooses it, and the operator can change it per app and tag.
-- **Timeouts.** `server.ts` sets `idleTimeout: 255` and `model.ts` turns off fetch's timeout. A
-  stream or a long model call would otherwise be cut after 10 s or 5 minutes.
-- **Phone width.** `style.css` keeps the page from growing wider than the screen. Check every page
-  at 375 px and 1440 px wide, in both languages and both themes; long words, URLs, tables and
-  images must not widen it.
-- **Full-bleed.** The page fills the window edge to edge on a desktop and a phone: no page padding,
-  outer border, rounded card or shadow around the app. Regions touch the edges and are split by
-  1px rules (`.bar`, `main` in `style.css`).
-- **Chinese and English.** Every visible string, `aria-label` and `title` included, is in the `zh`
-  and `en` dictionaries in `app.ts` and goes through `t()`; mark fixed text in `index.html` with
-  `data-i18n`. The 中 / EN switch in the top bar stays. The page takes a `?lang=` hint, then the saved
-  choice, then the browser. Give `space.yaml` an `i18n: zh:` title and description too.
-- **Theme.** The button in the top bar cycles system → light → dark; the default follows the
-  system and the choice is saved. The inline script in `<head>` applies it before the first paint;
-  keep it there. Colors are the tokens at the top of `style.css`, with the dark set written twice
-  (system dark and `data-theme="dark"`). Use the tokens, not fixed colors.
-- **Icon.** `icon.svg` is the panel tile and the browser tab icon.
-- **No fixed hosts.** Never write a host name, a machine name or a public URL into the code. Use
-  relative URLs in the page and `SPACE_API_URL` on the server.
+Run tests from this directory:
+
+```sh
+bun test
+```
+
+## Rules
+
+- **Bun built-ins only** (`Bun.serve`, `bun:sqlite`, `Bun.file`, `fetch`, `node:fs`, `node:path`). No `node_modules` or external packages.
+- **Portable paths.** Use `import.meta.dir`; never use `new URL(..., import.meta.url).pathname`.
+- **Usage & Fix this.** Keep the runtime-injected `/_space/usage.js` and `/_space/feedback.js` scripts in `public/index.html`.
+- **Models.** Always call through `model.ts` with a `tag` (`generate`, `quiz`, `grade`, `hint`). Never hardcode a model ID.
+- **Timeouts.** Keep `idleTimeout: 255` in `server.ts` and `timeout: false` in `model.ts`.
+- **Full-bleed & Phone width.** Edge-to-edge `100dvh` layout split by 1px rules (no outer card/frame). Check both `1440px` and `375px` widths in both languages and both themes with zero horizontal overflow.
+- **Chinese and English.** Every visible string, `title`, `placeholder`, and `aria-label` goes through `MESSAGES` + `t()` in `public/app.ts` (`data-i18n` for static nodes in `index.html`). Keep the `中 / EN` toggle and `<head>` pre-paint script.
+- **Warm Paper Atelier Theme.** Keep the `system → light → dark` button and dual dark-token blocks (`@media (prefers-color-scheme: dark)` and `:root[data-theme="dark"]`) in `public/style.css`.
+- **No fixed hosts.** Relative URLs in the browser, `SPACE_API_URL` on the server.
