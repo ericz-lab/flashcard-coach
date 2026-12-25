@@ -2340,6 +2340,15 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+// In the system bar the panel's language and theme hold, and change while the page is open; they are not saved.
+addEventListener("space-bar", (e) => {
+  const panel = (e as CustomEvent<{ lang: Lang; theme: Theme }>).detail;
+  const turned = lang !== panel.lang;
+  lang = panel.lang;
+  theme = panel.theme;
+  if (turned) renderAll();
+  else paintChrome();
+});
 // ================= BOOTSTRAP =================
 paintChrome();
 reloadAll(true).catch((err) => {

@@ -35,4 +35,9 @@ bun test
 - **Full-bleed & Phone width.** Edge-to-edge `100dvh` layout split by 1px rules (no outer card/frame). Check both `1440px` and `375px` widths in both languages and both themes with zero horizontal overflow.
 - **Chinese and English.** Every visible string, `title`, `placeholder`, and `aria-label` goes through `MESSAGES` + `t()` in `public/app.ts` (`data-i18n` for static nodes in `index.html`). Keep the `中 / EN` toggle and `<head>` pre-paint script.
 - **Warm Paper Atelier Theme.** Keep the `system → light → dark` button and dual dark-token blocks (`@media (prefers-color-scheme: dark)` and `:root[data-theme="dark"]`) in `public/style.css`.
+- **System bar.** Inside ai-space the page's header folds away and the panel's one bar stands over it.
+  Every control in the header the person needs carries `data-space-item` (`="main"` for the main
+  action, `="back"` for the way out of what is open), or it cannot be reached there; the logo, the name,
+  中 / EN and the theme button do not. Keep the `bar.js` line in `<head>` and the `space-bar` listener in
+  `app.ts` (docs/app-spec.md#the-system-bar in ai-space).
 - **No fixed hosts.** Relative URLs in the browser, `SPACE_API_URL` on the server.
