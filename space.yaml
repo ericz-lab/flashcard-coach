@@ -2,7 +2,7 @@
 # (docs/app-packages.md, spec 2). Change it here, then `space app build flashcard-coach`.
 spec: 2
 name: flashcard-coach
-version: 0.1.1
+version: 0.1.2
 title: Flashcard Coach
 description: Turn notes and study materials into spaced-repetition flashcards with AI quizzes and daily review coaching.
 icon: icon.svg
